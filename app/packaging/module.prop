@@ -1,0 +1,6 @@
+id=PixelXpert-Next
+name=PixelXpert-Next (${device})
+version=${version}
+versionCode=${code}
+author=PixelXpert-Next team (local build)
+description=${device}. Open PixelXpert-Next with Action. Grant root manually and enable in LSPosed (API 102).

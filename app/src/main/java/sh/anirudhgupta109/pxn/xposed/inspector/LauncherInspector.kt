@@ -16,6 +16,17 @@ object LauncherInspector {
 	fun inspect(classLoader: ClassLoader?): ProcessAuditReport {
 		val launcherItems = mutableListOf<TargetAuditItem>()
 
+		for (menu in listOf("TaskMenuView", "TaskMenuViewWithArrow")) {
+			launcherItems.add(
+				InspectionUtils.checkMethod(
+					classLoader,
+					"com.android.quickstep.views.$menu",
+					"addMenuOption",
+					"$menu#addMenuOption (Recent task actions)",
+				),
+			)
+		}
+
 		launcherItems.add(
 			InspectionUtils.checkClass(
 				classLoader,

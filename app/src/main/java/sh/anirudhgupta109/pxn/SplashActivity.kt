@@ -1,8 +1,6 @@
 package sh.anirudhgupta109.pxn
 
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -45,139 +43,56 @@ import sh.anirudhgupta109.pxn.BuildConfig
 import sh.anirudhgupta109.pxn.theme.PxnTheme
 import sh.anirudhgupta109.pxn.util.ModuleInstaller
 import sh.anirudhgupta109.pxn.util.PixelGate
-import java.util.concurrent.CountDownLatch
-import kotlin.concurrent.thread
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class CheckState { RUNNING, DONE, FAILED }
 
-/**
- * Launcher entry point: verify root, connect the root service, then admit.
- *
- * The first two checks are gated in sequence:
- *
- *  1. **Root permission** - [ModuleInstaller.hasRoot] off the main thread. A
- *     denial raises a dialog that can only be dismissed by exiting the process.
- *     The latch never counts down in that case, so the second check never starts.
- *
- *  2. **Root service** - waits for check 1, then binds libsu's root service
- *     through [PxnApp]. Only once it has settled do we proceed, after holding
- *     the screen for a second so it does not flash past.
- *
- *  3. **Pixel device** - [PixelGate], gated behind check 1 as well, and
- *     awaited by the handover so a refused device never reaches
- *     `MainActivity`. Asking here, not only at module install time, is what
- *     lets the app refuse on its own rather than depending on the installer
- *     having done so.
- *
- * Each row shows a spinner while running and swap to a tick or cross on
- * completion.
- *
- * The wait in step 2 is deliberately unbounded: a timeout would turn
- * "still connecting" into "failed".
- */
+/** Check the APK target and root before opening settings. */
 class SplashActivity : ComponentActivity() {
-
-	/** Counts down only when root is granted; stays at 1 on denial. */
-	private val rootCheckPassed = CountDownLatch(1)
-
 	private var rootState by mutableStateOf(CheckState.RUNNING)
 	private var serviceState by mutableStateOf(CheckState.RUNNING)
 	private var pixelState by mutableStateOf(CheckState.RUNNING)
-
-	/**
-	 * Counts down once check 3 has settled, pass or fail.
-	 *
-	 * Check 3 cannot start before check 1 has granted root, because its one
-	 * escape hatch is only readable through a root shell, and it must settle
-	 * before the screen hands over - refusing the device is the whole point -
-	 * so the handover awaits this alongside the root service.
-	 */
-	private val pixelCheckDone = CountDownLatch(1)
-
-	/** Check 3's verdict; a non-null token means the device was refused. */
-	@Volatile private var pixelReason: String? = null
-
-	/** Non-null once a check has failed; drives the blocking exit dialog. */
 	private var failure by mutableStateOf<CharSequence?>(null)
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		enableEdgeToEdge()
 
-		// Captured before the background threads read it, and forwarded to
-		// MainActivity so the updater handoffs still arrive.
-		val received = intent
-
-		thread(name = "pxn-splash-root") {
-			val granted = ModuleInstaller.hasRoot()
-
-			if (granted) {
-				rootCheckPassed.countDown()
-			} else {
+		lifecycleScope.launch {
+			if (!PixelGate.matchesBuild()) {
+				pixelState = CheckState.FAILED
+				failure = getString(R.string.blazer_build_required)
+				return@launch
+			}
+			if (!withContext(Dispatchers.IO) { ModuleInstaller.hasRoot() }) {
+				rootState = CheckState.FAILED
 				failure = getString(R.string.root_access_denied)
+				return@launch
 			}
+			rootState = CheckState.DONE
 
-			rootState = if (granted) CheckState.DONE else CheckState.FAILED
-		}
-
-		thread(name = "pxn-splash-gate") {
-			try {
-				// Never satisfied when check 1 failed, so nothing beyond the
-				// dialog happens - waiting here forever is deliberate.
-				rootCheckPassed.await()
-
-				val app = PxnApp.get()
-				if (!app.rootServiceBound) {
-					app.tryConnectRootService()
-				}
-
-				// Unbounded on purpose; see the class doc.
-				app.rootServiceConnected.await()
-
-				val connected = app.rootServiceConnected.count == 0L
-				serviceState = if (connected) CheckState.DONE else CheckState.FAILED
-
-				// Check 3 runs alongside this one, but the screen must not
-				// hand over until it has answered: refusing the device is
-				// the whole point of asking.
-				pixelCheckDone.await()
-
-				// Held for a second on purpose: it should not feel like it
-				// flashed past.
-				Thread.sleep(1000)
-
-				val reason = pixelReason
-				when {
-					!connected -> failure = getString(R.string.root_service_failed)
-
-					reason == null -> {
-						startActivity(
-							Intent(this@SplashActivity, MainActivity::class.java).apply {
-								received.extras?.let(::putExtras)
-							},
-						)
-						finish()
-					}
-
-					else -> failure = if (BuildConfig.DEBUG) {
-						getString(R.string.pixel_not_supported_debug, reason)
-					} else {
-						getString(R.string.pixel_not_supported)
-					}
-				}
-			} catch (ignored: InterruptedException) {
+			val reason = withContext(Dispatchers.IO) { PixelGate.evaluate() }
+			if (reason != null) {
+				pixelState = CheckState.FAILED
+				failure = if (BuildConfig.DEBUG) getString(R.string.pixel_not_supported_debug, reason)
+					else getString(R.string.pixel_not_supported)
+				return@launch
 			}
-		}
+			pixelState = CheckState.DONE
 
-		thread(name = "pxn-splash-pixel") {
-			// The escape hatch sits somewhere only a root shell reaches, so
-			// nothing here can be attempted until root has been granted.
-			rootCheckPassed.await()
-
-			val reason = PixelGate.evaluate()
-			pixelReason = reason
-			pixelState = if (reason == null) CheckState.DONE else CheckState.FAILED
-			pixelCheckDone.countDown()
+			if (!PxnApp.get().connectRootService()) {
+				serviceState = CheckState.FAILED
+				failure = getString(R.string.root_service_failed)
+				return@launch
+			}
+			serviceState = CheckState.DONE
+			val next = Intent(this@SplashActivity, MainActivity::class.java)
+			intent.extras?.let(next::putExtras)
+			startActivity(next)
+			finish()
 		}
 
 		setContent {

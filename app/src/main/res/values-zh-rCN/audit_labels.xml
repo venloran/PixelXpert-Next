@@ -1,0 +1,165 @@
+<resources>
+	<!-- Keys are wire values from the inspectors. Keep package and member names intact. -->
+	<string-array name="audit_labels">
+		<item>Status Bar|状态栏</item>
+		<item>Quick Settings|快捷设置</item>
+		<item>Power &amp; Volume|电源与音量</item>
+		<item>Launcher|启动器</item>
+		<item>Lockscreen|锁屏</item>
+		<item>Gestures &amp; Navigation|手势与导航</item>
+		<item>Framework &amp; system_server|系统框架与 system_server</item>
+		<item>Class loaded|类已加载</item>
+		<item>Absent|未找到</item>
+		<item>Class absent|类不存在</item>
+		<item>Class absent or failed to load|类不存在或加载失败</item>
+		<item>Constructor not found|未找到构造函数</item>
+		<item>Constructors found|已找到构造函数</item>
+		<item>Failed to inspect|检查失败</item>
+		<item>Field found|已找到字段</item>
+		<item>Field not found in class|类中没有此字段</item>
+		<item>Inlined by R8 compiler|已由 R8 编译器内联</item>
+		<item>0 declared constructors|无显式构造函数</item>
+		<item>Matching constructor found|已找到匹配的构造函数</item>
+		<item>Method found|已找到方法</item>
+		<item>Method not found in class|类中没有此方法</item>
+		<item>No declared constructors found|未找到显式构造函数</item>
+		<item>Android System Server Core Services &amp; Policy Hooks|Android 核心系统服务与策略挂钩</item>
+		<item>Global Actions &amp; Volume Dialog Pipeline|全局操作与音量对话框</item>
+		<item>Pixel Launcher Quickstep &amp; Taskbar Integration|Pixel 启动器的最近任务与任务栏</item>
+		<item>Standard SystemUI Lockscreen &amp; Keyguard Architecture|系统界面的锁屏与安全验证</item>
+		<item>SystemUI Navigation Bar &amp; Edge Back Pipeline|系统界面的导航栏与边缘返回手势</item>
+		<item>Brightness Range|亮度范围</item>
+		<item>Call Vibrator|通话振动</item>
+		<item>Cutout Size Override|调整挖孔区域大小</item>
+		<item>Face Up Sleep|平放息屏</item>
+		<item>Face Up Sleep Sensor|平放息屏传感器</item>
+		<item>Hardware Brightness Info|硬件亮度信息</item>
+		<item>HotSpot Controller|热点控制器</item>
+		<item>Key &amp; Power Gestures|按键与电源手势</item>
+		<item>Keyboard Space|键盘底部区域</item>
+		<item>Launcher Force Stop|启动器强制停止应用</item>
+		<item>Lockscreen Power Menu Blocker|锁屏时禁用电源菜单</item>
+		<item>Package Downgrade|应用降级</item>
+		<item>Package Installer|应用安装程序</item>
+		<item>Package Signature|应用签名</item>
+		<item>Screen Rotation 180°|屏幕旋转 180°</item>
+		<item>ScreenOffKeys|息屏按键</item>
+		<item>Signature Bypass|跳过签名检查</item>
+		<item>Statusbar Size/Height|状态栏尺寸与高度</item>
+		<item>System Screen Record|系统录屏</item>
+		<item>Wireless ADB Pin|固定无线调试端口</item>
+		<item>Base Launcher|基础启动器</item>
+		<item>Clear All Button|全部清除按钮</item>
+		<item>Custom Nav Gestures|自定义导航手势</item>
+		<item>Device Properties|设备属性</item>
+		<item>Foldable Taskbar Switch|折叠屏任务栏开关</item>
+		<item>Gesture Navbar|手势导航栏</item>
+		<item>Hide Navigation Insets|移除导航栏预留空间</item>
+		<item>Home Screen Double Tap|双击主屏幕</item>
+		<item>Legacy Taskbar Profile Builder|旧版任务栏配置</item>
+		<item>Modern Taskbar Profile Builder|新版任务栏配置</item>
+		<item>Taskbar Activator|任务栏开关</item>
+		<item>Taskbar Foldable Mode|折叠屏任务栏</item>
+		<item>Taskbar Tablet Mode|平板任务栏</item>
+		<item>Themed Icons|主题图标</item>
+		<item>Recent task actions|最近任务操作</item>
+		<item>AOD Icon Limit|息屏图标数量限制</item>
+		<item>Adaptive Brightness Toggle|自动亮度开关</item>
+		<item>Adaptive Brightness Toggle Mirror|自动亮度镜像开关</item>
+		<item>Alert Slider &amp; Dialog Factory|提示滑块与对话框工厂</item>
+		<item>Alert Slider &amp; Dialog Fallback|提示滑块与对话框备用实现</item>
+		<item>AnimateFlashlight|手电筒动画</item>
+		<item>Clock Formatter|时钟格式</item>
+		<item>Clock Re-parent Guard|时钟布局保护</item>
+		<item>Clock Visibility Input|时钟可见性输入</item>
+		<item>Clock Visibility Mirror|时钟可见性同步</item>
+		<item>Compose Clock &amp; Chip Setup|Compose 时钟与动态提示</item>
+		<item>Compose Icon Container|Compose 图标容器</item>
+		<item>Compose Shade Header Battery|Compose 通知栏顶部电池</item>
+		<item>Compose Shade Header Date|Compose 通知栏顶部日期</item>
+		<item>Compose Shade Header Tap|Compose 通知栏顶部点按</item>
+		<item>Compose Statusbar Clock|Compose 状态栏时钟</item>
+		<item>Compose Statusbar Clock Composable|Compose 状态栏时钟组件</item>
+		<item>Compose Volume Dialog|Compose 音量对话框</item>
+		<item>Cursor Control Keys|光标方向键</item>
+		<item>Custom Tile Long Click Intent|长按自定义磁贴的操作</item>
+		<item>Custom Tiles|自定义磁贴</item>
+		<item>Flashlight Level Tracking|手电筒亮度跟踪</item>
+		<item>Hide App Handle|隐藏窗口拖动条</item>
+		<item>Internal Parcelable Icon|内部可传递图标</item>
+		<item>Legacy Biometrics|旧版生物识别</item>
+		<item>Legacy Pipeline|传统实现</item>
+		<item>Legacy Shade Header Battery|传统通知栏顶部电池</item>
+		<item>Legacy Shade Header Clock/Date Tap|传统通知栏顶部时钟与日期点按</item>
+		<item>Legacy View|传统视图</item>
+		<item>Legacy View Binder|传统视图绑定器</item>
+		<item>Legacy path|旧版实现</item>
+		<item>Leveled Pipeline|分级亮度实现</item>
+		<item>Lockscreen BT Dialog Blocker|锁屏时禁用蓝牙对话框</item>
+		<item>Lockscreen Internet Dialog Blocker|锁屏时禁用网络对话框</item>
+		<item>Lockscreen Sensitive QS Tile Blocker|锁屏时禁用敏感磁贴</item>
+		<item>Modern Biometrics|新版生物识别</item>
+		<item>New path|新版实现</item>
+		<item>Ongoing Activity Chip Hook|持续活动提示挂钩</item>
+		<item>Pipeline path|处理流程</item>
+		<item>Power Menu|电源菜单</item>
+		<item>QQS Compose Layout|精简快捷设置 Compose 布局</item>
+		<item>QQS Notification Punch Hole|精简快捷设置通知避让</item>
+		<item>QS Brightness Fade|快捷设置亮度渐变</item>
+		<item>QS Compose Layout|快捷设置 Compose 布局</item>
+		<item>QS Footer Build Number|快捷设置底部版本号</item>
+		<item>QS Tile Long Click|长按快捷设置磁贴</item>
+		<item>Screen Gestures|屏幕手势</item>
+		<item>Screen Gestures - Fallback|屏幕手势备用实现</item>
+		<item>Screen Gestures - Scene|场景屏幕手势</item>
+		<item>Status Bar Icon Limit|状态栏图标数量限制</item>
+		<item>Status Bar Sleep|状态栏息屏手势</item>
+		<item>Statusbar Clock Policy|状态栏时钟策略</item>
+		<item>Statusbar IPC &amp; Icon Callbacks|状态栏进程通信与图标回调</item>
+		<item>SystemUI Holder|系统界面容器</item>
+		<item>UDFPS View|屏下指纹视图</item>
+		<item>UDFPS ViewModel|屏下指纹视图模型</item>
+		<item>gestural package|手势组件</item>
+		<item>legacy package|旧版组件</item>
+		<item>views package|视图组件</item>
+		<item>PixelXpert-Next Hook &amp; System Architecture Audit|PixelXpert-Next 钩子与系统架构诊断</item>
+		<item>Generated|生成时间</item>
+		<item>Device Information|设备信息</item>
+		<item>Model|型号</item>
+		<item>Manufacturer|制造商</item>
+		<item>Build Version (Display)|系统版本号</item>
+		<item>Build ID|构建编号</item>
+		<item>Android Version|Android 版本</item>
+		<item>Security Patch Level|安全补丁级别</item>
+		<item>Supported ABIs|支持的处理器架构</item>
+		<item>Build Fingerprint|系统构建指纹</item>
+		<item>System Architecture Diagnostics|系统架构诊断</item>
+		<item>Legacy Views Pipeline|传统视图</item>
+		<item>Compose Statusbar Pipeline|Compose 状态栏</item>
+		<item>Inlined QQS Repository (R8)|精简快捷设置的构造函数已由 R8 内联</item>
+		<item>Standard QQS Repository|精简快捷设置的构造函数完整</item>
+		<item>Compose ClockKt pipeline|Compose 时钟</item>
+		<item>Legacy View Clock pipeline|传统视图时钟</item>
+		<item>Hook Targets|挂钩目标</item>
+		<item>No process reports received yet. Ensure Xposed/LSPosed is active and hooked processes have replied.|尚未收到进程报告。请确认 LSPosed 已激活且目标进程已响应。</item>
+		<item>Module|模块</item>
+		<item>Target Process / Package|目标进程与包名</item>
+		<item>Architecture Summary|架构概述</item>
+		<item>Hook Target|挂钩目标</item>
+		<item>Status|状态</item>
+		<item>Utilized by System|系统正在使用</item>
+		<item>Details|详情</item>
+		<item>PRESENT|存在</item>
+		<item>ABSENT|缺失</item>
+		<item>INLINED|已内联</item>
+		<item>ACTIVE|已启用</item>
+		<item>INACTIVE|未启用</item>
+		<item>Yes|是</item>
+		<item>No|否</item>
+		<item>PixelXpert Preferences|PixelXpert 偏好设置</item>
+		<item>Preference store is empty.|偏好设置为空。</item>
+		<item>Preference|设置项</item>
+		<item>Value|值</item>
+		<item>(empty)|（空）</item>
+	</string-array>
+</resources>

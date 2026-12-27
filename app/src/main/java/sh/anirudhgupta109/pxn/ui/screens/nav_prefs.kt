@@ -1,5 +1,6 @@
 package sh.anirudhgupta109.pxn.ui.screens
 
+import sh.anirudhgupta109.pxn.Constants
 import sh.anirudhgupta109.pxn.R
 import sh.anirudhgupta109.pxn.ui.prefs.PrefScreen
 import sh.anirudhgupta109.pxn.ui.prefs.node.Category
@@ -33,6 +34,12 @@ val nav_prefs: PrefScreen = PrefScreen(
 					key = "ForceThemedLauncherIcons",
 					title = R.string.force_themed_icons_title,
 					summary = R.string.force_themed_icons_summary,
+					default = "false",
+				),
+				SwitchPref(
+					key = Constants.PREF_RECENTS_ACTIONS,
+					title = R.string.recents_actions_title,
+					summary = R.string.recents_actions_summary,
 					default = "false",
 				),
 				SwitchPref(

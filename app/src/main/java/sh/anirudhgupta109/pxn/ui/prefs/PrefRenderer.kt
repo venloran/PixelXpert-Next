@@ -502,7 +502,8 @@ private fun visibleBy(store: PrefStore, key: String?): Boolean {
 			// Reads `AutoUpdate` with a fallback of `true`, deliberately not
 			// the row's XML default of false - the same asymmetry
 			// UpdateScheduler already reproduces for AutoUpdate.
-			"UpdateWifiOnly" -> store.getBoolean("AutoUpdate", true)
+			"AutoUpdate" -> !BuildConfig.BLAZER_16
+			"UpdateWifiOnly" -> !BuildConfig.BLAZER_16 && store.getBoolean("AutoUpdate", true)
 
 			else -> true
 		}
@@ -1722,11 +1723,11 @@ private fun ColorItem(node: ColorPref, store: PrefStore) {
 							onValueChange = { draft = it },
 							singleLine = true,
 							modifier = Modifier.fillMaxWidth(),
-							label = { Text("Hex Color") },
+							label = { Text(stringResource(R.string.hex_color_label)) },
 						)
 					}
 					Text(
-						text = "Presets",
+						text = stringResource(R.string.color_presets),
 						style = MaterialTheme.typography.labelMedium,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)

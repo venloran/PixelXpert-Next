@@ -26,7 +26,7 @@ val misc_prefs: PrefScreen = PrefScreen(
 				),
 				SwitchPref(
 					key = "sysui_tuner",
-					titleText = "SystemUI Tuner",
+					title = R.string.system_ui_tuner,
 					default = "false",
 					summaryOn = R.string.general_on,
 					summaryOff = R.string.general_off,

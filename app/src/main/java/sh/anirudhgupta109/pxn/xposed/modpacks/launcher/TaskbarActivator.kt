@@ -180,9 +180,10 @@ class TaskbarActivator(context: Context) : XposedModPack(context) {
 	override fun onPackageLoaded(PRParam: XposedModuleInterface.PackageReadyParam) {
 		val DeviceProfileBuilderClass = ReflectedClass.ofIfPossible(
 			"com.android.launcher3.deviceprofile.DeviceProfileBuilder",
-		) ?: ReflectedClass.of("com.android.launcher3.DeviceProfile\$Builder")
+		).takeIf { it.clazz != null } ?: ReflectedClass.of("com.android.launcher3.DeviceProfile\$Builder")
 		val TaskbarActivityContextClass = ReflectedClass.of("com.android.launcher3.taskbar.TaskbarActivityContext")
-		val DisplayControllerInfoClass = ReflectedClass.of("com.android.launcher3.display.LauncherDisplayInfo")
+		val DisplayControllerInfoClass = ReflectedClass.ofIfPossible("com.android.launcher3.display.LauncherDisplayInfo")
+			.takeIf { it.clazz != null } ?: ReflectedClass.of("com.android.launcher3.util.DisplayController\$Info")
 		val StateControllerClass = ReflectedClass.of("com.android.launcher3.taskbar.TaskbarLauncherStateController")
 		val AbstractNavButtonLayoutterClass = ReflectedClass.of(
 			"com.android.launcher3.taskbar.navbutton.AbstractNavButtonLayoutter",
@@ -409,9 +410,8 @@ class TaskbarActivator(context: Context) : XposedModPack(context) {
 				applyRecentAppsState()
 			}
 
-		//noinspection OptionalGetWithoutIsPresent
-		val reloadRecentTasksIfNeeded: Method = RecentAppsControllerClass
-			.findMethods(Pattern.compile(".*reloadRecentTasksIfNeeded.*")).stream().findFirst().get()
+		val reloadRecentTasksIfNeeded = RecentAppsControllerClass
+			.findMethods(Pattern.compile(".*reloadRecentTasksIfNeeded.*")).firstOrNull() ?: return
 
 		RecentAppsControllerClass.before("isReplacingPredictions").run { param ->
 			if (TaskbarAsRecents && taskbarMode == TASKBAR_ON) {

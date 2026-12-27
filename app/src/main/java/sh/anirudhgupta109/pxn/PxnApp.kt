@@ -17,9 +17,8 @@ import sh.anirudhgupta109.pxn.data.PrefStore
 import sh.anirudhgupta109.pxn.di.pxnModule
 import sh.anirudhgupta109.pxn.service.RootProvider
 import sh.anirudhgupta109.pxn.ui.prefs.applyAppLocale
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Application entry point for the standalone Compose rewrite.
@@ -119,62 +118,37 @@ class PxnApp : android.app.Application() {
 	// libsu's own IPC, so nothing about it is declared in the manifest.
 	// -----------------------------------------------------------------------
 
-	/** True once libsu reports the root service bound. */
-	@Volatile
-	var rootServiceBound = false
-		private set
-
-	/** The binder, for callers that need more than the fact of a connection. */
-	@Volatile
-	var rootServiceIPC: IRootProviderService? = null
-		private set
-
-	/**
-	 * Counts down exactly once, whether the service connects or drops. This
-	 * is what lets the splash distinguish "settled and connected" from
-	 * "settled and failed" by reading [CountDownLatch.getCount] rather than
-	 * by tracking a separate error flag.
-	 */
-	val rootServiceConnected = CountDownLatch(1)
-
 	private val mainThreadHandler = Handler(Looper.getMainLooper())
+	private var rootServiceIPC: IRootProviderService? = null
 
-	/**
-	 * Connects off the calling thread, retrying once.
-	 */
-	fun tryConnectRootService() {
-		thread(name = "pxn-root-service") {
-			repeat(2) {
-				if (connectRootService()) return@thread
+	/** Called on the main thread. A disconnect or timeout is not a successful bind. */
+	suspend fun connectRootService(): Boolean {
+		if (rootServiceIPC?.asBinder()?.isBinderAlive == true) return true
+		repeat(2) {
+			val result = CompletableDeferred<Boolean>()
+			val connection = object : ServiceConnection {
+				override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+					rootServiceIPC = IRootProviderService.Stub.asInterface(service)
+					result.complete(rootServiceIPC != null)
+				}
+
+				override fun onServiceDisconnected(name: ComponentName?) {
+					rootServiceIPC = null
+					result.complete(false)
+				}
+			}
+			var connected = false
+			try {
+				runCatching { RootService.bind(Intent(this, RootProvider::class.java), connection) }
+					.onFailure { result.complete(false) }
+				connected = withTimeoutOrNull(5_000) { result.await() } == true &&
+					rootServiceIPC?.asBinder()?.isBinderAlive == true
+				if (connected) return true
+			} finally {
+				if (!connected) runCatching { RootService.unbind(connection) }
 			}
 		}
-	}
-
-	/** @return true when the service settled within the retry window. */
-	private fun connectRootService(): Boolean = try {
-		val connection = object : ServiceConnection {
-			override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-				rootServiceBound = true
-				rootServiceConnected.countDown()
-				rootServiceIPC = IRootProviderService.Stub.asInterface(service)
-			}
-
-			override fun onServiceDisconnected(name: ComponentName?) {
-				rootServiceBound = false
-				rootServiceConnected.countDown()
-			}
-		}
-
-		// libsu requires the bind to be issued from the main thread.
-		mainThreadHandler.post {
-			RootService.bind(Intent(this, RootProvider::class.java), connection)
-		}
-
-		// Five seconds here is only the retry budget. The splash waits on the
-		// latch itself without a timeout.
-		rootServiceConnected.await(5, TimeUnit.SECONDS)
-	} catch (e: Exception) {
-		false
+		return false
 	}
 
 	/**

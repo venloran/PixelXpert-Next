@@ -1,6 +1,8 @@
 package sh.anirudhgupta109.pxn.util
 
+import android.os.Build
 import com.topjohnwu.superuser.Shell
+import sh.anirudhgupta109.pxn.BuildConfig
 import java.io.File
 
 /**
@@ -40,6 +42,10 @@ import java.io.File
  * must already be off the main thread.
  */
 object PixelGate {
+	// An OTA or a standalone APK installation can bypass the ZIP checks.
+	// This check also runs inside scoped processes, without a root shell.
+	fun matchesBuild(): Boolean = !BuildConfig.BLAZER_16 ||
+		(Build.DEVICE == "blazer" && Build.VERSION.SDK_INT_FULL == Build.VERSION_CODES_FULL.BAKLAVA_1)
 
 	/**
 	 * Developer escape hatch, honoured only when it exists.
@@ -95,6 +101,7 @@ object PixelGate {
 	 * outside a debug build.
 	 */
 	fun evaluate(): String? {
+		if (!matchesBuild()) return "wrong-blazer-build"
 		if (bypassPresent()) return null
 		if (!tipsPresent()) return "no-pixel-rom"
 		return null

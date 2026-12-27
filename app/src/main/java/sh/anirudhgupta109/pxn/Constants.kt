@@ -11,6 +11,7 @@ import android.content.Intent
  */
 object Constants {
 	const val APPLICATION_ID: String = BuildConfig.APPLICATION_ID
+	const val PREF_RECENTS_ACTIONS = "RecentTaskActions"
 
 	/** Sent to ask the hooks which of the scoped packages they are in. */
 	const val ACTION_CHECK_XPOSED_ENABLED: String =

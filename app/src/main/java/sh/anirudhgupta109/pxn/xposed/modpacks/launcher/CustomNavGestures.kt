@@ -9,6 +9,8 @@ import android.view.MotionEvent
 import android.widget.Toast
 import io.github.libxposed.api.XposedModuleInterface
 import sh.anirudhgupta109.pxn.Constants
+import sh.anirudhgupta109.pxn.R
+import sh.anirudhgupta109.pxn.xposed.XPLauncher
 import sh.anirudhgupta109.pxn.xposed.XPrefs.Xprefs
 import sh.anirudhgupta109.pxn.xposed.XposedModPack
 import sh.anirudhgupta109.pxn.xposed.annotations.LauncherModPack
@@ -298,14 +300,16 @@ class CustomNavGestures(context: Context) : XposedModPack(context) {
 		if (currentFocusedTask == null) return
 
 		try {
-			Toast.makeText(mContext, "App Killed", Toast.LENGTH_SHORT).show()
-
 			callMethod(
 				mContext.getSystemService(Context.ACTIVITY_SERVICE),
 				"forceStopPackageAsUser",
 				(getObjectField(currentFocusedTask, "realActivity") as ComponentName).packageName,
 				getObjectField(currentFocusedTask, "userId"),
 			)
+
+			XPLauncher.moduleResources?.let {
+				Toast.makeText(mContext, it.getString(R.string.recents_stopped), Toast.LENGTH_SHORT).show()
+			}
 
 			goHome()
 		} catch (ignored: Throwable) {

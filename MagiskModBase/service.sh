@@ -1,6 +1,4 @@
 PKGNAME="sh.anirudhgupta109.pxn"
-LEGACY_PKGNAME="sh.siava.pixelxpert"
-LSPDDBPATH="/data/adb/lspd/config/modules_config.db" 
 MAGISKDBPATH="/data/adb/magisk.db" 
 MODDIR=${0%/*} 
  
@@ -43,23 +41,16 @@ grantRootApps(){
 	grantRootPkg $PKGNAME
 }
 
-prepareSQL 
- 
-if [ -n "$MAGISK_VER_CODE" ] && [ "$KSU" != "true" ] && [ "$APATCH" != "true" ]; then
-	grantRootApps
-fi
-
-# Wait for boot to finish
 until [ "$(getprop sys.boot_completed)" = "1" ]; do
 	sleep 1
 done
 
-if pm list packages | grep -q "package:$LEGACY_PKGNAME"; then
-	echo "- Removing legacy $LEGACY_PKGNAME..."
-	pm uninstall --user 0 "$LEGACY_PKGNAME" > /dev/null 2>&1
+if [ -f "$MODDIR/install_needed" ]; then
+	. "$MODDIR/install-app.sh" || exit 1
+	install_app "$MODDIR" || exit 1
 fi
 
-if [ -f "$MODDIR/install_needed" ]; then
-	pm install -r -d "$MODDIR/PixelXpert-Next.apk" > /dev/null 2>&1
-	rm -f "$MODDIR/install_needed"
+if [ ! -f "$MODDIR/blazer16" ] && [ -n "$MAGISK_VER_CODE" ] && [ "$KSU" != "true" ] && [ "$APATCH" != "true" ]; then
+	prepareSQL
+	grantRootApps
 fi

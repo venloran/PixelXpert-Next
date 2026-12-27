@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!--General strings-->
     <string name="app_name" translatable="false">PixelXpert-Next</string>
     <string name="app_themed_icon_title">Alternative Themed Icon</string>
@@ -567,7 +567,10 @@
     <!-- Splash Activity -->
     <string name="checking_root_permissions">Checking root permissions…</string>
     <string name="connecting_root_service">Connecting to the root service…</string>
-    <string name="root_access_denied">Root access denied. Please allow root access.</string>
+    <string name="root_access_denied">Grant PixelXpert-Next root access in KernelSU or Magisk, then exit and reopen the app.</string>
+    <!-- Local build notices are provided in Simplified Chinese with English fallback. -->
+    <string name="blazer_build_required" tools:ignore="MissingTranslation">This build requires a Pixel 10 Pro (blazer) running Android 16 API 36.1.</string>
+    <string name="blazer_local_build" tools:ignore="MissingTranslation">Pixel 10 Pro · Android 16 (API 36.1)\n%1$s\n\nThis is a local build. Install matching ZIP updates through KernelSU. Upstream releases require Android 17.</string>
     <string name="root_service_failed">Unable to connect to root services. Please try again later</string>
     <string name="checking_pixel_device">Verifying Pixel device…</string>
     <string name="pixel_not_supported">This device is not a supported Pixel. PixelXpert requires a Pixel phone running a Pixel ROM.</string>

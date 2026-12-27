@@ -83,6 +83,7 @@ val preferenceDefaults: Map<String, String?> = mapOf(
 	"QSRowQtyL" to "2",
 	"QSSecondaryLabelScaleFactor" to "0",
 	"RecentClearAllReposition" to "false",
+	"RecentTaskActions" to "false",
 	"SBCAmPmStyle" to "2",
 	"SBCDayOfWeekMode" to "0",
 	"SBCShowSeconds" to "false",

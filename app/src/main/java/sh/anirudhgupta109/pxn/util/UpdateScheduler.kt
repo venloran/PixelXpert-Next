@@ -46,7 +46,7 @@ object UpdateScheduler {
 		val prefs = PrefStore.open(context)
 		val autoUpdate = prefs.getBoolean("AutoUpdate", false)
 
-		if (autoUpdate) {
+		if (!BuildConfig.BLAZER_16 && autoUpdate) {
 			val networkType = if (prefs.getBoolean(UpdateWorker.KEY_WIFI_ONLY, true)) {
 				NetworkType.UNMETERED
 			} else {

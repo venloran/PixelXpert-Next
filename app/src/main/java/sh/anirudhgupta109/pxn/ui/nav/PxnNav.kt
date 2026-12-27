@@ -404,7 +404,7 @@ fun PxnNav(startRoute: Route? = null) {
 							IconButton(onClick = ::pop) {
 								Icon(
 									imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-									contentDescription = "Back",
+									contentDescription = stringResource(R.string.nav_back_label),
 								)
 							}
 						}
@@ -553,7 +553,7 @@ private fun MissingScreen(id: String) {
 		contentAlignment = Alignment.Center,
 	) {
 		Text(
-			text = "Not ported yet:\n$id",
+			text = stringResource(R.string.unavailable_page, id),
 			style = MaterialTheme.typography.bodyLarge,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 			textAlign = TextAlign.Center,

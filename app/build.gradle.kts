@@ -1,6 +1,4 @@
-import com.android.build.api.artifact.SingleArtifact
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -18,17 +16,20 @@ plugins {
 
 apply(from = rootProject.file("app/PXTasks.gradle.kts"))
 
+val blazer16 = providers.gradleProperty("blazer16").orNull == "true"
+
 android {
 	namespace = "sh.anirudhgupta109.pxn"
 	compileSdk = 37
 
 	defaultConfig {
 		applicationId = "sh.anirudhgupta109.pxn"
-		minSdk = 37
+		minSdk = if (blazer16) 36 else 37
 		targetSdk = 37
+		buildConfigField("boolean", "BLAZER_16", blazer16.toString())
 
 		versionCode = getVersionCode()
-		versionName = getVersionName()
+		versionName = getVersionName() + if (blazer16) "-blazer16" else ""
 
 		ndk {
 			// Release ships arm64-v8a only. The x86 variants exist for the
@@ -104,41 +105,6 @@ kotlin {
 		freeCompilerArgs.addAll(
 			"-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
 		)
-	}
-}
-
-androidComponents {
-	val apkName = "PixelXpert-Next.apk"
-
-	onVariants { variant ->
-		// createZip (app/PXTasks.gradle.kts) picks the release APK up by this
-		// exact name, so assembleRelease itself has to emit it. Renaming only
-		// inside a bespoke build task would leave the Magisk zip empty.
-		val artifactDir = variant.artifacts.get(SingleArtifact.APK)
-		val versionName = getVersionName()
-
-		variant.outputs.forEach { output ->
-			output.versionName.set(versionName)
-		}
-
-		tasks.named("preBuild").get().doLast {
-			try {
-				artifactDir.get().asFile.listFiles()
-					?.filter { it.name == apkName }
-					?.forEach { it.delete() }
-			} catch (_: Throwable) {
-			}
-		}
-
-		tasks.whenTaskAdded {
-			if (name.lowercase() == "assemble${variant.name.lowercase()}") {
-				doLast {
-					artifactDir.get().asFile.listFiles()
-						?.filter { it.extension == "apk" && it.name != apkName }
-						?.forEach { it.renameTo(File(it.parent, apkName)) }
-				}
-			}
-		}
 	}
 }
 

@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
 	}
 
 	private fun handleIntent(intent: Intent?) {
-		if (intent == null) return
+		if (intent == null || BuildConfig.BLAZER_16) return
 
 		when {
 			// The install notification: Magisk has the zip staged, and

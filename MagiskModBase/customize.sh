@@ -1,6 +1,5 @@
 PKGNAME="sh.anirudhgupta109.pxn"
 LEGACY_PKGNAME="sh.siava.pixelxpert"
-LSPDDBPATH="/data/adb/lspd/config/modules_config.db"
 MAGISKDBPATH="/data/adb/magisk.db"
 
 
@@ -46,127 +45,67 @@ grantRootApps(){
 	grantRootPkg $PKGNAME
 }
 
-testKernelSU()
-{
-	if [[ $(ksud -V 2>&1 | grep "not found" | wc -c) -eq 0 ]]; then #KSU installed
-    	if [[ $(pm list packages | grep $PKGNAME | wc -c) -eq 0 ]]; then #PixelXpert NOT installed yet
-    		ui_print ''
-    		ui_print '*******************************'
-    		ui_print 'KernelSU binaries found!'
-    		ui_print ''
-    		ui_print '                CAUTION!:'
-    		ui_print 'Before installation, you MUST disable'
-    		ui_print '"Umount modules by default"'
-    		ui_print 'Otherwise, your device will fall into BOOTLOOP!'
-    		ui_print ''
-    		ui_print 'Do you wish to continue?'
-    		ui_print 'Volume Up: Continue'
-    		ui_print 'Volume Down: Abort'
-    		if [[ "$(getevent -l | grep -m 1 KEY_VOLUME)" == *"VOLUMEDOWN"* ]]; then
-    			abort 'Installation cancelled'
-    		fi;
-    	fi;
-    fi;
+assertPixelRom() {
+	for parent in /product/priv-app /system_ext/priv-app /system/priv-app; do
+		if find "$parent" -maxdepth 1 -name 'TipsPrebuilt*' -print -quit 2>/dev/null | grep -q .; then
+			return 0
+		fi
+	done
+	abort "Pixel stock ROM required (TipsPrebuilt missing)."
 }
 
-assertPixelRom()
-{
-	PixelTipsPattern="TipsPrebuilt*"
-	PixelTipsParent="/product/priv-app"
-
-  if ! find "$PixelTipsParent" -maxdepth 1 -name "$PixelTipsPattern" -print -quit | grep -q .; then
-  	ui_print 'Device does not seem to be a Pixel'
-  	ui_print 'phone, containing an original ROM.'
-
-    abort 'Installation aborted due to incompatibility'
-  fi
+assertPlatform() {
+	device=$(getprop ro.product.device)
+	sdk=$(getprop ro.build.version.sdk)
+	full=$(getprop ro.build.version.sdk_full)
+	build=$(getprop ro.build.id)
+	ui_print "- $device / Android API $sdk ($full) / $build"
+	if [ -f "$MODPATH/blazer16" ]; then
+		if [ "$device" != blazer ] || [ "$sdk" != 36 ] || [ "$full" != 36.1 ] ||
+			[ "$(getprop ro.product.cpu.abi)" != arm64-v8a ]; then
+			abort "This build requires Pixel 10 Pro (blazer), arm64, Android 16 API 36.1."
+		fi
+	elif [ "$sdk" -lt 37 ] || ! echo "$build" | grep -q '[CD][DP][1-5]'; then
+		abort "Standard ZIP requires a supported Android 17+ Pixel build. For blazer API 36.1 use the blazer16 ZIP."
+	fi
 }
-
-assert16QPR()
-{
-	if [ -z $(getprop ro.build.id | grep -e "[CD][DP][1-5]") ]; then
-		ui_print 'This build is not compatible with'
-    ui_print 'your ROM. Please install the stable'
-    ui_print 'version 4.3.x instead'
-
-		abort 'Installation aborted due to incompatibility'
-  fi
-}
-
 
 assertPixelRom
+assertPlatform
+[ -s "$MODPATH/PixelXpert-Next.apk" ] || abort "Missing or empty PixelXpert-Next.apk"
+. "$MODPATH/install-app.sh" || abort "Missing APK installer"
+set_perm "$MODPATH/service.sh" 0 0 0755
+set_perm "$MODPATH/action.sh" 0 0 0755
+set_perm "$MODPATH/sqlite3" 0 0 0755
 
-assert16QPR
-
-#testKernelSU
-
-
-
-prepareSQL
-
-ui_print ''
-ui_print ''
-
-if [ -n "$MAGISK_VER_CODE" ] && [ "$KSU" != "true" ] && [ "$APATCH" != "true" ]; then
-	grantRootApps
-else
-	ui_print "- Manual intervention required!!!!"
-	ui_print "- Please grant root manually to PixelXpert-Next."
-	ui_print "- (You may need to enable 'Show system apps' in your root manager)"
-fi
-
-set_perm $MODPATH/service.sh 0 0 0755
-
-ui_print ''
-ui_print ''
-
-# The legacy build can sit on the system partition, where a plain uninstall is
-# refused; --user 0 covers that as well as a regular user install.
-if pm list packages | grep -q "package:$LEGACY_PKGNAME"; then
-	ui_print "- Removing legacy $LEGACY_PKGNAME..."
-	pm uninstall --user 0 "$LEGACY_PKGNAME" > /dev/null 2>&1
+if pm list packages --user 0 | grep -Fxq "package:$LEGACY_PKGNAME"; then
+	abort "Legacy PixelXpert is installed. Back up settings and remove it manually first."
 fi
 
 ui_print '- Installing PixelXpert-Next app...'
-APK_PATH="$MODPATH/PixelXpert-Next.apk"
-if [ -f "$APK_PATH" ]; then
-	pm install -r -d "$APK_PATH" > /dev/null 2>&1
-	if [ $? -eq 0 ]; then
-		ui_print "- App installed successfully!"
-	else
-		ui_print "- Failed to install app! Will retry on boot."
-		touch "$MODPATH/install_needed"
-	fi
+if install_app "$MODPATH"; then
+	ui_print "- App installed. Open PixelXpert-Next from the launcher or Module Action."
 else
-	ui_print "- APK not found in zip!"
+	ui_print "- $(cat "$MODPATH/install.log")"
+	ui_print "- Will retry after reboot. Module Action will also retry and report errors."
 fi
 
 # A system build of this package is wiped by Android on the next boot, once the
 # system folder it lived in stops being mounted. The APK has to go back on at
 # that point, so the boot service keeps the retry flag for it.
-if pm list packages -s | grep -q "package:$PKGNAME"; then
+if pm list packages -s | grep -Fxq "package:$PKGNAME"; then
 	touch "$MODPATH/install_needed"
 fi
 
-if [ -f "$LSPDDBPATH" ]; then
-	ui_print ''
-	ui_print ''
-	ui_print 'Installation Complete!'
-	ui_print 'Please Reboot your device to activate'
+if [ -f "$MODPATH/blazer16" ]; then
+	ui_print "- 请在 KernelSU 的「超级用户」中为 PixelXpert-Next 授权。"
+	ui_print "- 在 LSPosed 启用模块并确认作用域，重启后通过桌面图标或模块「操作」打开。"
+elif [ -n "$MAGISK_VER_CODE" ] && [ "$KSU" != "true" ] && [ "$APATCH" != "true" ] && [ ! -f "$MODPATH/install_needed" ]; then
+	prepareSQL
+	grantRootApps
 else
-	ui_print 'Lsposed not found!!'
-	ui_print 'This module will not work without Lsposed'
-	ui_print 'Please:'
-	ui_print '- Install Lsposed'
-	ui_print '- Reboot'
-#	ui_print '- Manually enable PixelXpert-Next in Lsposed'
-#	ui_print '- Reboot'
+	ui_print "- Grant root to PixelXpert-Next manually in your root manager."
 fi
 
-	ui_print ''
-	ui_print '  ***************************'
-	ui_print '  * Brought to you by:      *'
-	ui_print '  *                         *'
-	ui_print '  * PixelXpert-Next team    *'
-	ui_print '  ***************************'
-	ui_print ''
+ui_print "- Enable PixelXpert-Next in LSPosed (API 102) and select the required scopes."
+ui_print "- Reboot to activate. Configure features in the app."

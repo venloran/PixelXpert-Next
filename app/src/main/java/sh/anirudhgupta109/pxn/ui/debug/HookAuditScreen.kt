@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -69,7 +70,10 @@ import java.util.Locale
 @Composable
 fun HookAuditScreen() {
 	val context = LocalContext.current
+	val resources = LocalResources.current
+	val labels = remember(resources) { AuditLabels(resources) }
 	val device = remember { DeviceDetails() }
+	val auditTitle = stringResource(R.string.hook_audit_title)
 	val reports = remember { mutableStateMapOf<String, ProcessAuditReport>() }
 
 	fun sendAuditRequest() {
@@ -116,14 +120,14 @@ fun HookAuditScreen() {
 	}
 
 	fun copyReport() {
-		val markdown = MarkdownGenerator.generate(device, reports.values.toList(), preferenceSnapshot())
+		val markdown = MarkdownGenerator.generate(labels, device, reports.values.toList(), preferenceSnapshot())
 		val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-		clipboard.setPrimaryClip(ClipData.newPlainText("PixelXpert Audit", markdown))
-		Toast.makeText(context, context.getString(R.string.hook_audit_copied), Toast.LENGTH_SHORT).show()
+		clipboard.setPrimaryClip(ClipData.newPlainText(auditTitle, markdown))
+		Toast.makeText(context, resources.getString(R.string.hook_audit_copied), Toast.LENGTH_SHORT).show()
 	}
 
 	fun exportReport() {
-		val markdown = MarkdownGenerator.generate(device, reports.values.toList(), preferenceSnapshot())
+		val markdown = MarkdownGenerator.generate(labels, device, reports.values.toList(), preferenceSnapshot())
 		val rawBuild = device.buildId.ifBlank { device.buildDisplay }
 		val buildPrefix = rawBuild.substringBefore('.').filter { it.isLetterOrDigit() }
 		val buildTag = (
@@ -159,12 +163,12 @@ fun HookAuditScreen() {
 				clipData = ClipData.newRawUri(fileName, uri)
 			}
 
-			val chooser = Intent.createChooser(sendIntent, context.getString(R.string.hook_audit_export)).apply {
+			val chooser = Intent.createChooser(sendIntent, resources.getString(R.string.hook_audit_export)).apply {
 				addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 			}
 			context.startActivity(chooser)
 		} catch (e: Throwable) {
-			Toast.makeText(context, "Export failed: ${e.message}", Toast.LENGTH_SHORT).show()
+			Toast.makeText(context, resources.getString(R.string.audit_failed, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
 		}
 	}
 
@@ -247,7 +251,7 @@ fun HookAuditScreen() {
 			}
 		} else {
 			items(allModules) { module ->
-				ModuleCard(module)
+				ModuleCard(labels.display(module))
 			}
 		}
 
@@ -267,17 +271,17 @@ private fun DeviceCard(device: DeviceDetails) {
 	) {
 		Column(modifier = Modifier.padding(16.dp)) {
 			Text(
-				text = "Device Information",
+				text = stringResource(R.string.audit_device),
 				style = MaterialTheme.typography.titleSmall,
 				fontWeight = FontWeight.Bold,
 				color = MaterialTheme.colorScheme.primary,
 			)
 			Spacer(modifier = Modifier.height(12.dp))
-			InfoRow("Model", "${device.model} (${device.device})")
-			InfoRow("Build Version", device.buildDisplay)
-			InfoRow("Android Version", "Android ${device.androidVersion} (API ${device.sdkInt})")
-			InfoRow("Security Patch", device.securityPatch)
-			InfoRow("Fingerprint", device.fingerprint)
+			InfoRow(stringResource(R.string.audit_model), "${device.model} (${device.device})")
+			InfoRow(stringResource(R.string.audit_build), device.buildDisplay)
+			InfoRow(stringResource(R.string.audit_android), "Android ${device.androidVersion} (API ${device.sdkInt})")
+			InfoRow(stringResource(R.string.audit_patch), device.securityPatch)
+			InfoRow(stringResource(R.string.audit_fingerprint), device.fingerprint)
 		}
 	}
 }
@@ -303,7 +307,7 @@ private fun ArchitectureCard(modules: List<sh.anirudhgupta109.pxn.ui.debug.model
 	) {
 		Column(modifier = Modifier.padding(16.dp)) {
 			Text(
-				text = "Subsystem Architecture",
+				text = stringResource(R.string.audit_architecture),
 				style = MaterialTheme.typography.titleSmall,
 				fontWeight = FontWeight.Bold,
 				color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -311,24 +315,24 @@ private fun ArchitectureCard(modules: List<sh.anirudhgupta109.pxn.ui.debug.model
 			Spacer(modifier = Modifier.height(10.dp))
 
 			ArchitectureBadge(
-				title = "Status Bar Pipeline",
+				title = stringResource(R.string.audit_status_icons),
 				status = if (statusbarMod ==
 					null
 				) {
-					"Awaiting Reply"
+					stringResource(R.string.audit_pending)
 				} else if (isLegacyStatusbar) {
-					"Legacy Views Pipeline"
+					stringResource(R.string.audit_views)
 				} else {
-					"Compose Statusbar Pipeline"
+					stringResource(R.string.audit_compose)
 				},
 				details = if (statusbarMod ==
 					null
 				) {
-					"Waiting for com.android.systemui..."
+					stringResource(R.string.audit_wait_ui)
 				} else if (isLegacyStatusbar) {
-					"StatusBarIconControllerImpl -> PhoneStatusBarView active"
+					stringResource(R.string.audit_icon_legacy)
 				} else {
-					"ExternalSystemStatusIconRepository active; custom status bar icons must dispatch via CommandQueue.setIcon()"
+					stringResource(R.string.audit_icon_compose)
 				},
 				isWarning = !isLegacyStatusbar && statusbarMod != null,
 			)
@@ -336,24 +340,24 @@ private fun ArchitectureCard(modules: List<sh.anirudhgupta109.pxn.ui.debug.model
 			Spacer(modifier = Modifier.height(8.dp))
 
 			ArchitectureBadge(
-				title = "Quick QS Rows Pipeline",
+				title = stringResource(R.string.audit_qs_rows),
 				status = if (qsMod ==
 					null
 				) {
-					"Awaiting Reply"
+					stringResource(R.string.audit_pending)
 				} else if (isQqsInlined) {
-					"Repository Constructor Inlined"
+					stringResource(R.string.audit_inlined_ctor)
 				} else {
-					"Standard Constructor Intact"
+					stringResource(R.string.audit_intact_ctor)
 				},
 				details = if (qsMod ==
 					null
 				) {
-					"Waiting for com.android.systemui..."
+					stringResource(R.string.audit_wait_ui)
 				} else if (isQqsInlined) {
-					"QuickQuickSettingsRowRepository.<init> inlined by R8; hook QuickQuickSettingsRowInteractor.<init>"
+					stringResource(R.string.audit_qs_inlined)
 				} else {
-					"QuickQuickSettingsRowRepository constructor hook active"
+					stringResource(R.string.audit_qs_intact)
 				},
 				isWarning = isQqsInlined,
 			)
@@ -447,11 +451,11 @@ private fun ModuleCard(module: sh.anirudhgupta109.pxn.ui.debug.model.ModuleAudit
 @Composable
 private fun TargetItemRow(item: TargetAuditItem) {
 	val (badgeText, badgeColor) = when (item.status) {
-		AuditStatus.PRESENT -> "PRESENT" to Color(0xFF2E7D32)
-		AuditStatus.ABSENT -> "ABSENT" to MaterialTheme.colorScheme.error
-		AuditStatus.INLINED -> "INLINED" to Color(0xFFEF6C00)
-		AuditStatus.ACTIVE -> "ACTIVE" to MaterialTheme.colorScheme.primary
-		AuditStatus.INACTIVE -> "INACTIVE" to MaterialTheme.colorScheme.outline
+		AuditStatus.PRESENT -> stringResource(R.string.audit_present) to Color(0xFF2E7D32)
+		AuditStatus.ABSENT -> stringResource(R.string.audit_absent) to MaterialTheme.colorScheme.error
+		AuditStatus.INLINED -> stringResource(R.string.audit_inlined) to Color(0xFFEF6C00)
+		AuditStatus.ACTIVE -> stringResource(R.string.audit_active) to MaterialTheme.colorScheme.primary
+		AuditStatus.INACTIVE -> stringResource(R.string.audit_inactive) to MaterialTheme.colorScheme.outline
 	}
 
 	Surface(
@@ -497,7 +501,7 @@ private fun TargetItemRow(item: TargetAuditItem) {
 					if (item.utilized != null) {
 						Spacer(modifier = Modifier.width(8.dp))
 						StatusChip(
-							text = if (item.utilized) "Utilized by OS" else "Not utilized",
+							text = if (item.utilized) stringResource(R.string.audit_used) else stringResource(R.string.audit_unused),
 							color = if (item.utilized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
 						)
 					}

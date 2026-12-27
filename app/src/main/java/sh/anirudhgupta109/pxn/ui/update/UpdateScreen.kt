@@ -115,6 +115,14 @@ internal data class UpdateInfo(
  */
 @Composable
 fun UpdateScreen(store: PrefStore) {
+	if (BuildConfig.BLAZER_16) {
+		Text(
+			text = stringResource(R.string.blazer_local_build, BuildConfig.VERSION_NAME),
+			modifier = Modifier.padding(24.dp),
+			style = MaterialTheme.typography.bodyLarge,
+		)
+		return
+	}
 	val context = LocalContext.current
 	val configuration = LocalConfiguration.current
 	val scope = rememberCoroutineScope()

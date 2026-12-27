@@ -1,3 +1,11 @@
+### Pixel 10 Pro · Android 16 专版
+
+此分支基于 [PixelXpert-Next](https://github.com/anirudhgupta109/PixelXpert-Next)，为 Pixel 10 Pro（`blazer`，原厂 Android 16，API 36.1，arm64）增加了专用构建，补全简体中文界面，并在最近任务菜单中加入「强制停止」和「重新启动」。
+
+使用 `./gradlew :app:createZip -Pblazer16=true --no-configuration-cache` 构建专版。安装 APK、授予 Root 权限并配置 LSPosed 后，即可在「导航栏 → 启动器选项」中启用最近任务操作。此功能无需刷入 ZIP。
+
+[中文安装、验证与回退指南](docs/blazer16.md) · 下方 Android 17 下载链接指向上游通用版。
+
 ### This repository is [forked](https://github.com/siavash79/PixelXpert) ###
 The original project was shutdown and this repository was created to continue the work for future Android builds, you can find older builds in the original repository.
 

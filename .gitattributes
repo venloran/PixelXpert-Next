@@ -1,0 +1,6 @@
+# Keep scripts and module files usable on Android after a Windows checkout.
+/gradlew text eol=lf
+/MagiskModBase/*.sh text eol=lf
+/MagiskModBase/META-INF/com/google/android/* text eol=lf
+/app/packaging/* text eol=lf
+/tests/*.sh text eol=lf

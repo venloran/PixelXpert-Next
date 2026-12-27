@@ -22,6 +22,7 @@ import sh.anirudhgupta109.pxn.Constants
 import sh.anirudhgupta109.pxn.IPixelXpertProxy
 import sh.anirudhgupta109.pxn.R
 import sh.anirudhgupta109.pxn.service.PixelXpertProxy
+import sh.anirudhgupta109.pxn.util.PixelGate
 import sh.anirudhgupta109.pxn.xposed.utils.BootLoopProtector.isBootLooped
 import sh.anirudhgupta109.pxn.xposed.utils.SystemUtils
 import sh.anirudhgupta109.pxn.xposed.utils.reflection.ReflectedClass
@@ -114,6 +115,7 @@ class XPLauncher :
 	}
 
 	override fun onPackageReady(param: XposedModuleInterface.PackageReadyParam) {
+		if (!PixelGate.matchesBuild()) return
 		loadedPackageName = param.packageName
 		loadedClassLoader = param.classLoader
 		loadedDefaultClassLoader = param.defaultClassLoader
@@ -175,6 +177,10 @@ class XPLauncher :
 	}
 
 	override fun onHotReloaded(param: XposedModuleInterface.HotReloadedParam) {
+		if (!PixelGate.matchesBuild()) {
+			param.oldHookHandles.forEach { handle -> runCatching(handle::unhook) }
+			return
+		}
 		processName = param.processName
 		isSystemServer = param.isSystemServer
 
@@ -208,7 +214,7 @@ class XPLauncher :
 	}
 
 	private fun installPackageHooks(param: XposedModuleInterface.PackageReadyParam) {
-		hook17BetaAudioManagerSRWorkaround(param)
+		if (!BuildConfig.BLAZER_16) hook17BetaAudioManagerSRWorkaround(param)
 
 		if (isSystemServer) {
 			ReflectedClass.of("com.android.server.policy.PhoneWindowManager")
@@ -243,8 +249,8 @@ class XPLauncher :
 	 *
 	 * System server must not block on the provider: it is still booting, and the
 	 * module app may not even be startable yet, so its wait runs on a tracked
-	 * background thread. Every other process may block its main thread briefly,
-	 * which is what the original entry point did.
+	 * background thread. On blazer, keep the fast path synchronous but never
+	 * sleep on the SystemUI or launcher main thread while retrying.
 	 */
 	private fun initializeWithContext(param: XposedModuleInterface.PackageReadyParam, context: Context) {
 		if (mContext != null || !XposedRuntime.isActive()) return
@@ -273,16 +279,29 @@ class XPLauncher :
 	 * throws at all, which it does until the module app's provider is reachable.
 	 */
 	private fun waitForXprefsLoad(param: XposedModuleInterface.PackageReadyParam) {
+		var retries = 0
 		while (XposedRuntime.isActive() && !Thread.currentThread().isInterrupted) {
 			try {
 				XPrefs.Xprefs.getBoolean("LoadTestBooleanValue", false)
 				break
 			} catch (ignored: Throwable) {
+				if (BuildConfig.BLAZER_16) {
+					if (Looper.myLooper() == Looper.getMainLooper()) {
+						XposedRuntime.generation?.startThread("pxn-prefs-${param.packageName}") {
+							waitForXprefsLoad(param)
+						}
+						return
+					}
+					if (++retries >= 30) {
+						Logger.log("PixelXpert: preferences unavailable, skipping ${param.packageName}")
+						return
+					}
+				}
 				SystemUtils.threadSleep(1000)
 			}
 		}
 
-		if (!XposedRuntime.isActive()) return
+		if (!XposedRuntime.isActive() || Thread.currentThread().isInterrupted) return
 
 		Logger.log(
 			"Loading PixelXpert version: %s on %s".format(BuildConfig.VERSION_NAME, param.packageName),
